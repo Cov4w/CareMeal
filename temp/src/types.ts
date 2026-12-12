@@ -42,6 +42,8 @@ export interface LoginRequest {
 export interface LoginResponse {
   status: string;
   message: string;
+  access_token?: string;
+  token_type?: string;
   data?: any; // Using any for flexibility with DiagnosisResult
 }
 
@@ -63,4 +65,6 @@ export interface DailyMealPlan {
   breakfast?: MealItem;
   lunch?: MealItem;
   dinner?: MealItem;
+  snack?: MealItem;
+  lateNightSnack?: MealItem;
 }

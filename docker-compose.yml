@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: caremeal-postgres
+    environment:
+      POSTGRES_DB: caremeal
+      POSTGRES_USER: caremeal_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-devpassword}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U caremeal_user -d caremeal"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: caremeal-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./caremeal.db:/app/caremeal.db # SQLite DB (for migration)
+      - ./static:/app/static # Persist Images
+      - ./.env:/app/.env # Inject Env vars
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql://caremeal_user:${DB_PASSWORD:-devpassword}@postgres:5432/caremeal
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: always
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL}
+    container_name: caremeal-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: always
+
+volumes:
+  postgres_data:
